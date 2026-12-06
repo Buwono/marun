@@ -391,6 +391,13 @@ var U={mode:'buyer',tab:'home',store:null,co:false,q:'',cat:'Semua',sort:'pop',o
 /* ---------- akses toko ---------- */
 var SESS=null;
 try{var _s=sessionStorage.getItem('marun-sess');if(_s)SESS=JSON.parse(_s)}catch(e){}
+  function setSess(v){
+  SESS=v;
+  try{
+    if(v) sessionStorage.setItem('marun-sess',JSON.stringify(v));
+    else sessionStorage.removeItem('marun-sess');
+  }catch(e){}
+}
 function isAdmin(){return !!SESS&&SESS.role==='admin'}
 function canStore(sid){return !!SESS&&(SESS.role==='admin'||(SESS.role==='merchant'&&SESS.sid===sid))}
 
@@ -448,14 +455,6 @@ async function doLogin(email,password){
   U.ms=storeId;
   U.tab='m-orders';
   U.motab='baru';
-  return true;
-}
-  if(U.lockUntil&&Date.now()<U.lockUntil){U.loginErr='Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';return false}
-  var a=ACCT[String(u).trim().toLowerCase()];
-  if(!a||a.pin!==String(p).trim()){U.fails=(U.fails||0)+1;if(U.fails>=5){U.lockUntil=Date.now()+30000;U.fails=0}U.loginErr='Username atau PIN salah.';return false}
-  U.fails=0;U.loginErr='';U.loginU='';
-  if(a.sid){setSess({role:'merchant',sid:a.sid});U.mode='merchant';U.ms=a.sid;U.tab='m-orders';U.motab='baru'}
-  else{setSess({role:'admin'});U.mode='owner';U.tab='o-dash'}
   return true;
 }
 
