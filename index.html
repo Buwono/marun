@@ -391,11 +391,65 @@ var U={mode:'buyer',tab:'home',store:null,co:false,q:'',cat:'Semua',sort:'pop',o
 /* ---------- akses toko ---------- */
 var SESS=null;
 try{var _s=sessionStorage.getItem('marun-sess');if(_s)SESS=JSON.parse(_s)}catch(e){}
-function setSess(v){SESS=v;try{if(v)sessionStorage.setItem('marun-sess',JSON.stringify(v));else sessionStorage.removeItem('marun-sess')}catch(e){}}
-var ACCT={buani:{pin:'4821',sid:'s1'},yuyun:{pin:'7305',sid:'s2'},kopijatos:{pin:'1946',sid:'s3'},asep:{pin:'6612',sid:'s4'},rere:{pin:'3057',sid:'s5'},dedi:{pin:'9284',sid:'s6'},admin:{pin:'2468',sid:null}};
 function isAdmin(){return !!SESS&&SESS.role==='admin'}
 function canStore(sid){return !!SESS&&(SESS.role==='admin'||(SESS.role==='merchant'&&SESS.sid===sid))}
-function doLogin(u,p){
+
+async function doLogin(email,password){
+  U.loginErr='';
+
+  var result=await window.sb.auth.signInWithPassword({
+    email:String(email).trim(),
+    password:String(password)
+  });
+
+  if(result.error){
+    U.loginErr='Email atau password salah.';
+    return false;
+  }
+
+  var user=result.data.user;
+
+  var adminResult=await window.sb
+    .from('admin_users')
+    .select('user_id')
+    .eq('user_id',user.id)
+    .maybeSingle();
+
+  if(adminResult.error){
+    U.loginErr='Tidak dapat memeriksa akses admin. Periksa policy tabel admin_users.';
+    await window.sb.auth.signOut();
+    return false;
+  }
+
+  if(adminResult.data){
+    setSess({role:'admin',userId:user.id});
+    U.mode='owner';
+    U.tab='o-dash';
+    return true;
+  }
+
+  var membershipResult=await window.sb
+    .from('store_memberships')
+    .select('store_id')
+    .eq('user_id',user.id)
+    .limit(1)
+    .maybeSingle();
+
+  if(membershipResult.error || !membershipResult.data){
+    U.loginErr='Akun ini belum terhubung ke toko.';
+    await window.sb.auth.signOut();
+    return false;
+  }
+
+  var storeId=membershipResult.data.store_id;
+
+  setSess({role:'merchant',sid:storeId,userId:user.id});
+  U.mode='merchant';
+  U.ms=storeId;
+  U.tab='m-orders';
+  U.motab='baru';
+  return true;
+}
   if(U.lockUntil&&Date.now()<U.lockUntil){U.loginErr='Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';return false}
   var a=ACCT[String(u).trim().toLowerCase()];
   if(!a||a.pin!==String(p).trim()){U.fails=(U.fails||0)+1;if(U.fails>=5){U.lockUntil=Date.now()+30000;U.fails=0}U.loginErr='Username atau PIN salah.';return false}
