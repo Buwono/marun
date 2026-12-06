@@ -691,15 +691,15 @@ function sheetAd(){
 
 /* ---------- login ---------- */
 function vLogin(){
-  var rows=Object.keys(ACCT).map(function(u){var a=ACCT[u];return '<div class="kv"><span>'+(a.sid?esc(ST(a.sid).name):'Admin Marun (semua toko)')+'</span><span style="font-variant-numeric:tabular-nums;text-align:right"><b style="color:var(--head)">'+u+'</b> / '+a.pin+'</span></div>'}).join('');
   return '<div class="page"><header class="top"><button class="back" data-a="tobuyer">'+ic('back',22)+'Masuk</button></header><div class="stack">'
-   +'<div class="hero"><img src="'+ICON+'" alt="" style="height:76px;width:auto"><div><h1>Masuk pemilik toko</h1><span class="meta">Setiap toko punya akun sendiri</span></div></div>'
-   +'<form id="lf" class="box" autocomplete="off"><label class="lbl">Username<input id="lu" class="field" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required value="'+esc(U.loginU||'')+'"></label>'
-   +'<label class="lbl">PIN<input id="lp" class="field" type="password" inputmode="numeric" autocomplete="current-password" required></label>'
+   +'<div class="hero"><img src="'+ICON+'" alt="" style="height:76px;width:auto"><div><h1>Masuk pemilik toko</h1><span class="meta">Gunakan email dan password akun Supabase</span></div></div>'
+   +'<form id="lf" class="box" autocomplete="on">'
+   +'<label class="lbl">Email<input id="lu" class="field" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required></label>'
+   +'<label class="lbl">Password<input id="lp" class="field" type="password" autocomplete="current-password" required></label>'
    +(U.loginErr?'<p class="pill bad" style="white-space:normal;border-radius:12px;padding:8px 12px" role="alert">'+esc(U.loginErr)+'</p>':'')
    +'<button class="btn center" type="submit">Masuk</button></form>'
-   +'<details class="box"><summary style="cursor:pointer;font-weight:700;color:var(--head)">Akun contoh untuk uji coba</summary>'+rows
-   +'<p style="color:var(--muted);font-size:12px">Prototipe ini belum punya server, jadi username dan PIN tersimpan di kode halaman. Pembatasan akses di sini baru simulasi. Versi sungguhan memeriksa login di server.</p></details></div></div>';
+   +'<p style="color:var(--muted);font-size:12px">Gunakan email dan password yang sudah didaftarkan di Supabase.</p>'
+   +'</div></div>';
 }
 
 /* ---------- owner views ---------- */
