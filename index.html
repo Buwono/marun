@@ -994,9 +994,12 @@ Object.keys(GUARD).forEach(function(k){var f=A[k],g=GUARD[k];A[k]=function(d){
   else if(g==='ad'){var ad=adFind(d.id);ok=!!ad&&canStore(ad.sid)}
   if(!ok){toast('Kamu tidak punya akses ke toko ini.');return}
   return f(d)}});
-document.addEventListener('submit',function(e){
-  if(e.target.id!=='lf')return;e.preventDefault();
-  U.loginU=$('#lu').value;doLogin($('#lu').value,$('#lp').value);render();
+document.addEventListener('submit',async function(e){
+  if(e.target.id!=='lf')return;
+  e.preventDefault();
+
+  await doLogin($('#lu').value,$('#lp').value);
+  render();
 });
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-a]');if(!el)return;
