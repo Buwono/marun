@@ -222,6 +222,7 @@ label.lbl{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weigh
 .avatar{width:56px;height:56px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font:800 22px var(--display)}
 .wide-hint{}
 #nav:empty{display:none}
+.rh{font-size:14px;margin:6px 0 0}
 .snap{scroll-snap-type:x mandatory}
 .snap>.slide{flex:none;width:calc(100% - 44px);scroll-snap-align:start}
 .snap.single>.slide{width:100%}
@@ -298,6 +299,19 @@ var STORES=[
  {id:'s5',name:'Dapur Mama Rere',cat:'Makanan berat',tint:'#5c8a3a',emoji:'🍲',hours:'06.30–15.00',eta:'15–25 mnt',rating:4.7,rev:64,desc:'Katering rumahan, menu harian berganti.'},
  {id:'s6',name:'Roti Bakar Kang Dedi',cat:'Roti & Kue',tint:'#a0522d',emoji:'🍞',hours:'16.00–23.00',eta:'10–15 mnt',rating:4.4,rev:88,desc:'Roti bakar tebal, topping bisa request.'}
 ];
+/* alamat dan koordinat contoh */
+var GEO={
+ s1:{a:'Jl. Ir. Soekarno No. 14, Hegarmanah, Jatinangor',lat:-6.9292,lng:107.7710},
+ s2:{a:'Jl. Cikuda No. 7, Cikeruh, Jatinangor',lat:-6.9320,lng:107.7735},
+ s3:{a:'Jl. Raya Jatinangor No. 88, depan gerbang Unpad',lat:-6.9274,lng:107.7683},
+ s4:{a:'Jl. Hegarmanah No. 3, Jatinangor',lat:-6.9262,lng:107.7702},
+ s5:{a:'Jl. Cikeruh No. 32, Cikeruh, Jatinangor',lat:-6.9372,lng:107.7765},
+ s6:{a:'Jl. Sayang No. 5, Sayang, Jatinangor',lat:-6.9310,lng:107.7694}
+};
+var ZGEO={z1:[-6.9276,107.7690],z2:[-6.9246,107.7716],z3:[-6.9288,107.7712],z4:[-6.9345,107.7745]};
+function hav(a,b,c,d){var R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.sqrt(h))}
+function dist(sid){var z=ZGEO[S.zone]||ZGEO.z1,g=GEO[sid];return hav(z[0],z[1],g.lat,g.lng)}
+function fmtDist(m){return m<1000?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(1).replace('.',',')+' km'}
 var MENU=[
  {id:'p1',s:'s1',name:'Nasi Ayam Goreng',price:15000,emoji:'🍗',cat:'Makanan berat',pop:95,desc:'Ayam goreng bumbu kuning, lalapan, sambal.'},
  {id:'p2',s:'s1',name:'Nasi Telur Balado',price:12000,emoji:'🍳',cat:'Makanan berat',pop:80,desc:'Telur balado pedas manis dengan nasi hangat.'},
@@ -453,19 +467,23 @@ function vHome(){
    +'<section class="sec"><div class="hscroll" style="gap:4px">'+CATS.map(function(c){return '<button class="cat" data-a="cat" data-c="'+c[0]+'">'+tile(c[1],'#e8742a')+'<span>'+c[0]+'</span></button>'}).join('')+'</div></section>'
    +sponsoredSec()
    +'<section class="sec"><header><h2>UMKM di sekitar kampus</h2></header><div class="hscroll">'
-   +STORES.map(function(s){return '<button class="scard" data-a="store" data-id="'+s.id+'" style="'+(isOpen(s.id)?'':'opacity:.6')+'">'+tile(s.emoji,s.tint)+'<b>'+esc(s.name)+'</b><span class="meta">'+ic('star',14)+s.rating+' · '+s.eta+'</span>'+(isOpen(s.id)?'<span class="pill good">Buka</span>':'<span class="pill bad">Tutup</span>')+'</button>'}).join('')
+   +STORES.map(function(s){return '<button class="scard" data-a="store" data-id="'+s.id+'" style="'+(isOpen(s.id)?'':'opacity:.6')+'">'+tile(s.emoji,s.tint)+'<b>'+esc(s.name)+'</b><span class="meta">'+ic('star',14)+s.rating+' · '+s.eta+'</span><span class="meta">'+ic('pin',14)+fmtDist(dist(s.id))+'</span>'+(isOpen(s.id)?'<span class="pill good">Buka</span>':'<span class="pill bad">Tutup</span>')+'</button>'}).join('')
    +'</div></section>'
    +'<section class="sec"><header><h2>Menu terlaris</h2><button class="link" data-a="tab" data-t="explore">Lihat semua</button></header><div class="grid2">'+pops.map(pcard).join('')+'</div></section>'
    +'<div class="box" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px"><div style="flex:1 1 180px;min-width:0"><h3>Punya UMKM di sekitar kampus?</h3><p style="color:var(--muted);font-size:12.5px">Pasang iklan dan tampil di beranda mulai Rp8.000 per hari.</p></div><button class="btn sm" data-a="adpromo">Pasang iklan</button></div>'
-   +'<p class="note-s">Toko, menu, dan harga di aplikasi ini adalah data contoh.</p></div></div>';
+   +'<p class="note-s">Toko, alamat, jarak, menu, dan harga di aplikasi ini adalah data contoh.</p></div></div>';
 }
 function results(){
-  var q=U.q.trim().toLowerCase(),out='';
-  var stores=STORES.filter(function(s){return q&&s.name.toLowerCase().indexOf(q)>-1&&(U.cat==='Semua'||s.cat===U.cat)});
+  var q=U.q.trim().toLowerCase(),near=U.sort==='near',out='';
+  var stores=STORES.filter(function(s){return (near||q)&&(!q||s.name.toLowerCase().indexOf(q)>-1)&&(U.cat==='Semua'||s.cat===U.cat)});
   var ps=allMenu().filter(function(p){return (U.cat==='Semua'||p.cat===U.cat)&&(!q||(p.name+' '+ST(p.s).name).toLowerCase().indexOf(q)>-1)});
-  ps.sort(function(a,b){return U.sort==='low'?a.price-b.price:U.sort==='rating'?ST(b.s).rating-ST(a.s).rating:b.pop-a.pop});
-  stores.forEach(function(s){out+='<button class="row" data-a="store" data-id="'+s.id+'">'+tile(s.emoji,s.tint)+'<span class="info"><b>'+esc(s.name)+'</b><span class="sub">'+esc(s.desc)+'</span><span class="meta">'+ic('star',13)+s.rating+' ('+s.rev+') · '+s.eta+'</span></span>'+ic('chev',18)+'</button>'});
-  ps.forEach(function(p){var ok=avail(p);out+='<button class="row'+(ok?'':' dim')+'" data-a="prod" data-id="'+p.id+'">'+ptile(p)+'<span class="info"><b>'+esc(p.name)+'</b><span class="sub">'+esc(ST(p.s).name)+'</span><span class="price">'+rp(p.price)+'</span></span>'+(ok?'<span class="add" style="position:static;display:grid">'+ic('plus',18)+'</span>':'<span class="pill bad">'+(isOpen(p.s)?'Habis':'Tutup')+'</span>')+'</button>'});
+  var byPop=function(a,b){return b.pop-a.pop};
+  ps.sort(function(a,b){return near?(dist(a.s)-dist(b.s))||byPop(a,b):U.sort==='low'?a.price-b.price:U.sort==='rating'?ST(b.s).rating-ST(a.s).rating:byPop(a,b)});
+  if(near)stores.sort(function(a,b){return dist(a.id)-dist(b.id)});
+  if(near&&stores.length)out+='<h3 class="rh">Toko terdekat</h3>';
+  stores.forEach(function(s){out+='<button class="row" data-a="store" data-id="'+s.id+'">'+tile(s.emoji,s.tint)+'<span class="info"><b>'+esc(s.name)+'</b><span class="sub">'+esc(GEO[s.id].a)+'</span><span class="meta">'+ic('pin',13)+fmtDist(dist(s.id))+' · '+ic('star',13)+s.rating+' ('+s.rev+')</span></span>'+ic('chev',18)+'</button>'});
+  if(near&&stores.length&&ps.length)out+='<h3 class="rh">Menu dari toko terdekat</h3>';
+  ps.forEach(function(p){var ok=avail(p);out+='<button class="row'+(ok?'':' dim')+'" data-a="prod" data-id="'+p.id+'">'+ptile(p)+'<span class="info"><b>'+esc(p.name)+'</b><span class="sub">'+esc(ST(p.s).name)+' · '+fmtDist(dist(p.s))+'</span><span class="price">'+rp(p.price)+'</span></span>'+(ok?'<span class="add" style="position:static;display:grid">'+ic('plus',18)+'</span>':'<span class="pill bad">'+(isOpen(p.s)?'Habis':'Tutup')+'</span>')+'</button>'});
   return out||'<div class="empty"><h3>Tidak ada hasil</h3><p>Coba kata kunci lain atau pilih kategori Semua.</p></div>';
 }
 function vExplore(){
@@ -473,15 +491,16 @@ function vExplore(){
   return '<div class="page"><header class="top"><h1>Jelajah</h1></header><div class="stack" style="gap:12px">'
    +'<div style="position:relative"><input id="q" class="search" type="search" placeholder="Cari menu atau toko" value="'+esc(U.q)+'" aria-label="Cari menu atau toko" autocomplete="off"></div>'
    +'<div class="chips" role="group" aria-label="Kategori">'+cats.map(function(c){return '<button class="chip" data-a="catset" data-c="'+c+'" aria-pressed="'+(U.cat===c)+'">'+c+'</button>'}).join('')+'</div>'
-   +'<label class="lbl">Urutkan<select id="sort" class="field"><option value="pop"'+(U.sort==='pop'?' selected':'')+'>Terlaris</option><option value="low"'+(U.sort==='low'?' selected':'')+'>Harga terendah</option><option value="rating"'+(U.sort==='rating'?' selected':'')+'>Rating toko tertinggi</option></select></label>'
+   +'<label class="lbl">Urutkan<select id="sort" class="field"><option value="pop"'+(U.sort==='pop'?' selected':'')+'>Terlaris</option><option value="near"'+(U.sort==='near'?' selected':'')+'>Terdekat</option><option value="low"'+(U.sort==='low'?' selected':'')+'>Harga terendah</option><option value="rating"'+(U.sort==='rating'?' selected':'')+'>Rating toko tertinggi</option></select></label>'
+   +'<p class="meta" style="margin-top:-4px">'+ic('pin',14)+'Jarak dari <b style="color:var(--head)">'+esc(ZN(S.zone).name)+'</b><button class="link" data-a="zone" style="margin-left:4px">Ubah</button></p>'
    +'<div id="results">'+results()+'</div></div></div>';
 }
 function vStore(){
   var s=ST(U.store),fav=S.favs.indexOf(s.id)>-1,items=allMenu().filter(function(p){return p.s===s.id});
   var cats=[];items.forEach(function(p){if(cats.indexOf(p.cat)<0)cats.push(p.cat)});
   return '<div class="page"><header class="top"><button class="back" data-a="back">'+ic('back',22)+'Toko</button><span style="flex:1"></span><button class="iconbtn" data-a="fav" data-id="'+s.id+'" aria-label="'+(fav?'Hapus dari favorit':'Simpan ke favorit')+'" aria-pressed="'+fav+'" style="color:'+(fav?'var(--bad)':'var(--head)')+'">'+(function(){return '<svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="'+(fav?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">'+IC.heart+'</svg>'})()+'</button></header>'
-   +'<div class="stack" style="gap:14px"><div class="hero">'+tile(s.emoji,s.tint)+'<div style="min-width:0;display:flex;flex-direction:column;gap:6px"><h1>'+esc(s.name)+'</h1><span class="meta">'+ic('star',14)+s.rating+' ('+s.rev+' ulasan)</span><span class="meta">'+ic('clock',14)+s.hours+' · siap '+s.eta+'</span></div></div>'
-   +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+(isOpen(s.id)?'<span class="pill good">Buka sekarang</span>':'<span class="pill bad">Tutup sementara</span>')+'<span class="pill">'+esc(s.cat)+'</span></div><p style="color:var(--muted)">'+esc(s.desc)+'</p>'
+   +'<div class="stack" style="gap:14px"><div class="hero">'+tile(s.emoji,s.tint)+'<div style="min-width:0;display:flex;flex-direction:column;gap:6px"><h1>'+esc(s.name)+'</h1><span class="meta">'+ic('star',14)+s.rating+' ('+s.rev+' ulasan)</span><span class="meta">'+ic('clock',14)+s.hours+' · siap '+s.eta+'</span><span class="meta">'+ic('pin',14)+'<span style="flex:1;min-width:0">'+esc(GEO[s.id].a)+'</span></span></div></div>'
+   +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+(isOpen(s.id)?'<span class="pill good">Buka sekarang</span>':'<span class="pill bad">Tutup sementara</span>')+'<span class="pill">'+esc(s.cat)+'</span><span class="pill">'+fmtDist(dist(s.id))+' dari '+esc(ZN(S.zone).name)+'</span></div><p style="color:var(--muted)">'+esc(s.desc)+'</p>'
    +cats.map(function(c){return '<section class="sec"><h2>'+c+'</h2><div>'+items.filter(function(p){return p.cat===c}).map(function(p){var ok=avail(p);return '<button class="row'+(ok?'':' dim')+'" data-a="prod" data-id="'+p.id+'">'+ptile(p)+'<span class="info"><b>'+esc(p.name)+'</b><span class="sub">'+esc(p.desc)+'</span><span class="price">'+rp(p.price)+'</span></span>'+(ok?'<span class="add" style="position:static;display:grid">'+ic('plus',18)+'</span>':'<span class="pill bad">'+(isOpen(p.s)?'Habis':'Tutup')+'</span>')+'</button>'}).join('')+'</div></section>'}).join('')
    +'</div></div>';
 }
@@ -497,11 +516,14 @@ function vCart(){
    +(bad?'<p class="pill bad" style="white-space:normal;border-radius:12px;padding:10px 12px">Ada menu yang habis, stoknya kurang, atau tokonya tutup. Ubah atau hapus dulu untuk lanjut.</p>':'')
    +'</div><div class="grow"></div><div class="bar"><button class="btn" data-a="checkout"'+(bad?' disabled':'')+'><span>Checkout</span><span>'+rp(tot)+'</span></button></div></div>';
 }
+function pickupBox(t){
+  return '<section class="box"><h3>Ambil di toko</h3><p style="color:var(--muted);font-size:12.5px">Tanpa ongkos kirim. Datang ke alamat berikut saat pesanan siap.</p>'+t.gs.map(function(g){var s=ST(g.sid);return '<div style="display:flex;flex-direction:column;gap:2px"><b style="color:var(--head)">'+esc(s.name)+'</b><span class="meta" style="color:var(--fg)">'+ic('pin',14)+'<span style="flex:1;min-width:0">'+esc(GEO[s.id].a)+'</span></span></div>'}).join('')+'</section>';
+}
 function vCheckout(){
   var t=coTotals(),zone=ZN(S.zone);
   return '<div class="page"><header class="top"><button class="back" data-a="back">'+ic('back',22)+'Checkout</button></header><div class="stack" style="gap:14px">'
    +'<section class="sec"><h2>Pengambilan</h2><div class="seg" role="group" aria-label="Metode"><button data-a="comode" data-m="ambil" aria-pressed="'+(U.coMode==='ambil')+'">Ambil sendiri</button><button data-a="comode" data-m="antar" aria-pressed="'+(U.coMode==='antar')+'">Diantar</button></div></section>'
-   +(U.coMode==='antar'?'<section class="sec"><h2>Titik antar</h2>'+ZONES.map(function(z){return '<button class="radio" role="radio" aria-checked="'+(S.zone===z.id)+'" data-a="setzone" data-id="'+z.id+'" data-keep="1"><span class="dotr"></span><span class="t">'+z.name+'<small>Tarif flat '+rp(z.fee)+' per toko</small></span></button>'}).join('')+'</section>':'<p class="pill" style="white-space:normal;border-radius:12px;padding:10px 12px">Ambil pesanan langsung di toko. Tanpa ongkos kirim.</p>')
+   +(U.coMode==='antar'?'<section class="sec"><h2>Titik antar</h2>'+ZONES.map(function(z){return '<button class="radio" role="radio" aria-checked="'+(S.zone===z.id)+'" data-a="setzone" data-id="'+z.id+'" data-keep="1"><span class="dotr"></span><span class="t">'+z.name+'<small>Tarif flat '+rp(z.fee)+' per toko</small></span></button>'}).join('')+'</section>':pickupBox(t))
    +'<section class="sec"><h2>Pembayaran</h2>'+PAY.map(function(p){return '<button class="radio" role="radio" aria-checked="'+(U.pay===p.id)+'" data-a="setpay" data-id="'+p.id+'"><span class="dotr"></span><span class="t">'+p.name+'<small>'+p.sub+'</small></span></button>'}).join('')+'</section>'
    +'<section class="box"><h3>Ringkasan</h3>'+t.gs.map(function(g){return '<div class="kv"><span>'+esc(ST(g.sid).name)+' ('+g.items.reduce(function(a,c){return a+c.qty},0)+' item)</span><span>'+rp(g.sub)+'</span></div>'}).join('')
    +'<div class="kv"><span>Ongkos antar</span><span>'+rp(t.fee)+'</span></div><div class="kv"><span>Biaya layanan</span><span>'+rp(t.svc)+'</span></div><div class="kv total"><span>Total bayar</span><span>'+rp(t.total)+'</span></div></section></div>'
@@ -518,7 +540,7 @@ function vOrders(){
   return '<div class="page"><header class="top"><h1>Pesanan</h1></header><div class="stack" style="gap:12px">'
    +'<div class="seg" role="group"><button data-a="otab" data-t="aktif" aria-pressed="'+(U.otab==='aktif')+'">Aktif</button><button data-a="otab" data-t="riwayat" aria-pressed="'+(U.otab==='riwayat')+'">Riwayat</button></div>'
    +(list.length?list.map(function(o){var s=ST(o.sid);
-     return '<article class="order"><header><div><b>'+esc(s.name)+'</b><div class="id">'+o.id+' · '+ago(o.t)+'</div></div>'+pillFor(o)+'</header>'+itemsHtml(o)
+     return '<article class="order"><header><div><b>'+esc(s.name)+'</b><div class="id">'+o.id+' · '+ago(o.t)+'</div><div class="id">'+esc(GEO[s.id].a)+'</div></div>'+pillFor(o)+'</header>'+itemsHtml(o)
       +(o.status==='batal'?'':timeline(o))+cdHtml(o)
       +'<div class="kv total"><span>'+(o.mode==='antar'?'Diantar ke '+esc(ZN(o.zone).name):'Ambil sendiri')+'</span><span>'+rp(o.sub+o.fee+o.service)+'</span></div>'
       +'<div class="actions">'+(o.status==='menunggu'?'<button class="btn sm danger" data-a="cancel" data-id="'+o.id+'">Batalkan</button>':'')
@@ -596,7 +618,7 @@ function vMBal(){
 }
 function vMShop(){
   var s=ST(U.ms);
-  return '<div class="page">'+mHead()+'<div class="stack"><div class="hero">'+tile(s.emoji,s.tint)+'<div><h1>'+esc(s.name)+'</h1><span class="meta">'+esc(s.cat)+' · '+s.hours+'</span></div></div>'
+  return '<div class="page">'+mHead()+'<div class="stack"><div class="hero">'+tile(s.emoji,s.tint)+'<div><h1>'+esc(s.name)+'</h1><span class="meta">'+esc(s.cat)+' · '+s.hours+'</span><span class="meta">'+ic('pin',14)+'<span style="flex:1;min-width:0">'+esc(GEO[s.id].a)+'</span></span></div></div>'
    +'<div class="box"><div class="kv" style="align-items:center"><span style="color:var(--fg);font-weight:600">Toko buka</span><button class="switch" role="switch" aria-checked="'+isOpen(s.id)+'" aria-label="Buka atau tutup toko" data-a="toggleshop"></button></div><p style="color:var(--muted);font-size:12.5px">Saat tutup, menu toko tidak bisa dipesan pembeli.</p></div>'
    +'<button class="btn ghost center" data-a="logout">'+ic('swap',18)+'Keluar dari akun toko</button></div></div>';
 }
@@ -701,7 +723,7 @@ function vODash(){
    +(!wait.length&&!low.length&&!outs.length&&!pa.length?'<p style="color:var(--muted)">Semua aman. Tidak ada yang perlu ditindak.</p>':'')+'</div>'
    +'<div class="box"><h3>Performa per toko</h3>'+STORES.map(function(s){
       var so=os.filter(function(o){return o.sid===s.id}),sd=so.filter(function(o){return o.status==='selesai'}),om=sd.reduce(function(a,o){return a+o.sub},0);
-      return '<div class="srow">'+tile(s.emoji,s.tint)+'<span class="info" style="flex:1 1 150px;min-width:0;display:flex;flex-direction:column"><b>'+esc(s.name)+'</b><span class="sub" style="color:var(--muted);font-size:12px">'+so.length+' pesanan · '+rp(om)+'</span></span><button class="switch" role="switch" aria-checked="'+isOpen(s.id)+'" aria-label="Buka atau tutup '+esc(s.name)+'" data-a="shopid" data-id="'+s.id+'"></button></div>'}).join('')+'</div>'
+      return '<div class="srow">'+tile(s.emoji,s.tint)+'<span class="info" style="flex:1 1 150px;min-width:0;display:flex;flex-direction:column"><b>'+esc(s.name)+'</b><span class="sub" style="color:var(--muted);font-size:12px">'+so.length+' pesanan · '+rp(om)+'</span><span class="sub" style="color:var(--muted);font-size:12px">'+esc(GEO[s.id].a)+'</span></span><button class="switch" role="switch" aria-checked="'+isOpen(s.id)+'" aria-label="Buka atau tutup '+esc(s.name)+'" data-a="shopid" data-id="'+s.id+'"></button></div>'}).join('')+'</div>'
    +'</div></div>';
 }
 function vOOrders(){
