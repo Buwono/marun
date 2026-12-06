@@ -402,7 +402,7 @@ async function doLogin(email,password){
     password:String(password)
   });
 
-  if(result.error){
+    if(result.error){
     U.loginErr='Email atau password salah.';
     return false;
   }
@@ -416,7 +416,7 @@ async function doLogin(email,password){
     .maybeSingle();
 
   if(adminResult.error){
-    U.loginErr='Tidak dapat memeriksa akses admin. Periksa policy tabel admin_users.';
+    U.loginErr='Tidak dapat memeriksa akses admin.';
     await window.sb.auth.signOut();
     return false;
   }
@@ -435,7 +435,7 @@ async function doLogin(email,password){
     .limit(1)
     .maybeSingle();
 
-  if(membershipResult.error || !membershipResult.data){
+  if(membershipResult.error||!membershipResult.data){
     U.loginErr='Akun ini belum terhubung ke toko.';
     await window.sb.auth.signOut();
     return false;
