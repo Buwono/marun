@@ -719,7 +719,7 @@ function adCard(a,admin){
   if(admin&&a.status==='menunggu')acts='<button class="btn sm" data-a="adapprove" data-id="'+a.id+'">Setujui</button><button class="btn sm danger" data-a="adreject" data-id="'+a.id+'">Tolak</button>';
   else if(a.status==='menunggu')acts='<button class="btn sm danger" data-a="adstop" data-id="'+a.id+'">Batalkan pengajuan</button>';
   else if(a.status==='aktif')acts='<button class="btn sm danger" data-a="adstop" data-id="'+a.id+'">Hentikan iklan</button>';
-  return '<article class="order"><header><div><b>'+esc(a.title)+'</b><div class="id">'+(admin?esc(s.name)+' · ':'')+(a.type==='banner'?'Banner utama':'Toko disorot')+' · '+a.days+' hari · '+rp(a.price)+'</div></div>'+adPill(a)+'</header>'
+  return '<article class="order"><header><div><b>'+esc(a.title)+'</b><div class="id">'+(admin?esc(s.name)+' · ':'')+(a.type==='banner'?'Banner utama':'Toko disorot')+' · '+adDurationLabel(a)+' · '+rp(a.price)+'</div></div>'+adPill(a)+'</header>'
    +(a.sub?'<p style="color:var(--muted);font-size:13px">'+esc(a.sub)+'</p>':'')
    +'<div class="stat" style="grid-template-columns:repeat(3,1fr)"><div class="box"><span>Tayang</span><b>'+a.imp+'</b></div><div class="box"><span>Diklik</span><b>'+a.clk+'</b></div><div class="box"><span>Rasio klik</span><b>'+ctr+'</b></div></div>'
    +(left?'<span class="meta">'+ic('clock',14)+left+'</span>':'')+(acts?'<div class="actions">'+acts+'</div>':'')+'</article>';
