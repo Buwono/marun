@@ -344,16 +344,11 @@ var MENU=[
 ];
 var CATS=[['Makanan berat','🍛'],['Camilan','🥟'],['Minuman','🧋'],['Seblak','🍜'],['Roti & Kue','🍞']];
 var ZONES=[
- {id:'z1',name:'Gerbang Utama Unpad',fee:3000},
- {id:'z2',name:'Asrama Mahasiswa',fee:3000},
- {id:'z3',name:'Gedung Kuliah dan Fakultas',fee:3000},
- {id:'z4',name:'Kos sekitar Jatinangor',fee:5000}
+  {id:'z1',name:'Kawasan Universitas Padjadjaran',fee:5000}
+  {id:'z2',name:'Diluar Jatinangor',fee:10000}
 ];
 var PAY=[
  {id:'qris',name:'QRIS',sub:'Semua e-wallet dan m-banking'},
- {id:'gopay',name:'GoPay',sub:'Saldo GoPay'},
- {id:'ovo',name:'OVO',sub:'Saldo OVO'},
- {id:'dana',name:'DANA',sub:'Saldo DANA'},
  {id:'va',name:'Virtual Account BCA',sub:'Transfer dari rekening BCA'}
 ];
 var STAT={menunggu:'Menunggu merchant',diproses:'Diproses',siap:'Siap',diantar:'Diantar',selesai:'Selesai',batal:'Dibatalkan'};
@@ -462,7 +457,7 @@ async function doLogin(email,password){
 function allMenu(){return MENU.concat(S.custom)}
 function P(id){return allMenu().filter(function(p){return p.id===id})[0]}
 function ST(id){return STORES.filter(function(s){return s.id===id})[0]}
-function ZN(id){return ZONES.filter(function(z){return z.id===id})[0]}
+function ZN(id){return ZONES.filter(function(z){return z.id===id})[0]||ZONES[0]}
 function PY(id){return PAY.filter(function(z){return z.id===id})[0]}
 function isOpen(sid){return !S.closed[sid]}
 function avail(p){return isOpen(p.s)&&!S.out[p.id]&&S.stock[p.id]!==0}
