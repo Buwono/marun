@@ -529,7 +529,7 @@ function vHome(){
    +STORES.map(function(s){return '<button class="scard" data-a="store" data-id="'+s.id+'" style="'+(isOpen(s.id)?'':'opacity:.6')+'">'+tile(s.emoji,s.tint)+'<b>'+esc(s.name)+'</b><span class="meta">'+ic('star',14)+s.rating+' · '+s.eta+'</span><span class="meta">'+ic('pin',14)+fmtDist(dist(s.id))+'</span>'+(isOpen(s.id)?'<span class="pill good">Buka</span>':'<span class="pill bad">Tutup</span>')+'</button>'}).join('')
    +'</div></section>'
    +'<section class="sec"><header><h2>Menu terlaris</h2><button class="link" data-a="tab" data-t="explore">Lihat semua</button></header><div class="grid2">'+pops.map(pcard).join('')+'</div></section>'
-   +'<div class="box" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px"><div style="flex:1 1 180px;min-width:0"><h3>Punya UMKM di sekitar kampus?</h3><p style="color:var(--muted);font-size:12.5px">Pasang iklan dan tampil di beranda mulai Rp8.000 per hari.</p></div><button class="btn sm" data-a="adpromo">Pasang iklan</button></div>'
+   +'<div class="box" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px"><div style="flex:1 1 180px;min-width:0"><h3>Punya UMKM di sekitar kampus?</h3><p style="color:var(--muted);font-size:12.5px">Pasang iklan dan tampil di beranda mulai Rp15.000 per hari.</p></div><button class="btn sm" data-a="adpromo">Pasang iklan</button></div>'
    +'<p class="note-s">Toko, alamat, jarak, menu, dan harga di aplikasi ini adalah data contoh.</p></div></div>';
 }
 function results(){
