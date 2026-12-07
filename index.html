@@ -525,7 +525,6 @@ function vHome(){
    +'<button class="search" data-a="tab" data-t="explore">'+ic('search',18)+'<span>Cari nasi, seblak, kopi…</span></button>'
    +adCarousel()
    +'<section class="sec"><div class="hscroll" style="gap:4px">'+CATS.map(function(c){return '<button class="cat" data-a="cat" data-c="'+c[0]+'">'+tile(c[1],'#e8742a')+'<span>'+c[0]+'</span></button>'}).join('')+'</div></section>'
-   +sponsoredSec()
    +'<section class="sec"><header><h2>UMKM di sekitar kampus</h2></header><div class="hscroll">'
    +STORES.map(function(s){return '<button class="scard" data-a="store" data-id="'+s.id+'" style="'+(isOpen(s.id)?'':'opacity:.6')+'">'+tile(s.emoji,s.tint)+'<b>'+esc(s.name)+'</b><span class="meta">'+ic('star',14)+s.rating+' · '+s.eta+'</span><span class="meta">'+ic('pin',14)+fmtDist(dist(s.id))+'</span>'+(isOpen(s.id)?'<span class="pill good">Buka</span>':'<span class="pill bad">Tutup</span>')+'</button>'}).join('')
    +'</div></section>'
@@ -685,8 +684,20 @@ function vMShop(){
 
 
 /* ---------- iklan ---------- */
-var AD_RATE={banner:15000,sorot:8000};
-function adCost(type,days){return AD_RATE[type]*days}
+var AD_RATE={banner:15000};
+var AD_PLANS={
+  daily:{label:'Harian',days:3},
+  weekly:{label:'Mingguan',days:7,price:90000},
+  monthly:{label:'Bulanan',days:30,price:350000}
+};
+function adCost(plan,days){
+  if(plan==='daily')return AD_RATE.banner*Math.max(3,Number(days)||3);
+  return AD_PLANS[plan]?AD_PLANS[plan].price:0;
+}
+function adDurationLabel(a){
+  var plan=AD_PLANS[a.plan];
+  return plan?plan.label+' · '+a.days+' hari':a.days+' hari';
+}
 function activeAds(type){var n=Date.now();return S.ads.filter(function(a){return a.status==='aktif'&&a.type===type&&n<a.end&&isOpen(a.sid)}).sort(function(a,b){return b.start-a.start})}
 function trackImp(list){var ch=false;U.seen=U.seen||{};list.forEach(function(a){if(!U.seen[a.id]){U.seen[a.id]=1;a.imp=(a.imp||0)+1;ch=true}});if(ch)save()}
 function adRev(){return S.ads.filter(function(a){return a.status==='aktif'||a.status==='selesai'}).reduce(function(x,a){return x+a.price},0)}
@@ -717,8 +728,12 @@ function vMAds(){
   var mine=S.ads.filter(function(a){return a.sid===U.ms}).sort(function(a,b){return b.t-a.t}),cr=S.credit[U.ms]||0;
   return '<div class="page">'+mHead()+'<div class="stack"><div class="banner" style="gap:4px"><span style="opacity:.8;font-size:12.5px">Saldo iklan</span><h2 style="font-size:30px;max-width:none;color:var(--banner-fg)">'+rp(cr)+'</h2><p style="margin-bottom:8px">Dipakai untuk memasang iklan di beranda Marun.</p><div class="actions"><button class="btn sm" data-a="adtopup" data-n="50000">Isi Rp50.000</button><button class="btn sm" data-a="adtopup" data-n="100000">Isi Rp100.000</button></div></div>'
    +'<button class="btn center" data-a="adnew">'+ic('plus',18)+'Pasang iklan baru</button>'
-   +'<div class="box"><h3>Tarif iklan</h3><div class="kv"><span>Banner utama (carousel beranda)</span><span>Rp15.000/hari</span></div><div class="kv"><span>Toko disorot</span><span>Rp8.000/hari</span></div><p style="color:var(--muted);font-size:12px">Iklan tayang setelah disetujui admin dan selalu diberi label Iklan. Pengisian saldo di sini hanya simulasi.</p></div>'
-   +'<h2>Iklan saya ('+mine.length+')</h2>'
+   +'<div class="box"><h3>Tarif banner utama</h3>'
+  +'<div class="kv"><span>Harian · minimal 3 hari</span><span>Rp15.000/hari</span></div>'
+  +'<div class="kv"><span>Mingguan · 7 hari</span><span>Rp90.000</span></div>'
+  +'<div class="kv"><span>Bulanan · 30 hari</span><span>Rp350.000</span></div>'
+  +'<p style="color:var(--muted);font-size:12px">Iklan tayang setelah disetujui admin dan selalu diberi label Iklan. Pengisian saldo di sini hanya simulasi.</p></div>'
+    +'<h2>Iklan saya ('+mine.length+')</h2>'
    +(mine.length?mine.map(function(a){return adCard(a,false)}).join(''):'<div class="empty">'+tile('📣','#e8742a')+'<h3>Belum ada iklan</h3><p>Pasang iklan pertamamu agar toko tampil di beranda pembeli.</p></div>')
    +'</div></div>';
 }
@@ -731,15 +746,41 @@ function vOAds(){
    +'<h2>Riwayat</h2>'+list(hist,'Belum ada riwayat.')+'</div></div>';
 }
 function sheetAd(){
-  var h=U.sheet,c=adCost(h.type,h.days),cr=S.credit[U.ms]||0,short=cr<c;
-  var rad=function(k,name,sub){return '<button class="radio" role="radio" aria-checked="'+(h.type===k)+'" data-a="adtype" data-t="'+k+'"><span class="dotr"></span><span class="t">'+name+'<small>'+sub+'</small></span></button>'};
-  return '<div class="scrim" data-a="closesheet" data-scrim="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="Pasang iklan"><div class="grab"></div><h2>Pasang iklan</h2>'
-   +'<section class="sec"><b>Jenis iklan</b>'+rad('banner','Banner utama','Tampil di carousel atas beranda · Rp15.000 per hari')+rad('sorot','Toko disorot','Kartu di bagian Toko disorot · Rp8.000 per hari')+'</section>'
+  var h=U.sheet;
+  var c=adCost(h.plan,h.days);
+  var cr=S.credit[U.ms]||0;
+  var short=cr<c;
+  var plans=[
+    ['daily','Harian','Rp15.000 per hari · minimal 3 hari'],
+    ['weekly','Mingguan','7 hari · Rp90.000'],
+    ['monthly','Bulanan','30 hari · Rp350.000']
+  ];
+
+  return '<div class="scrim" data-a="closesheet" data-scrim="1">'
+   +'<div class="sheet" role="dialog" aria-modal="true" aria-label="Pasang iklan">'
+   +'<div class="grab"></div><h2>Pasang iklan</h2>'
+   +'<section class="sec"><b>Jenis iklan</b>'
+   +'<button class="radio" type="button" role="radio" aria-checked="true">'
+   +'<span class="dotr"></span><span class="t">Banner utama'
+   +'<small>Tampil di carousel atas beranda</small></span></button></section>'
    +'<label class="lbl">Judul iklan<input id="adt" class="field" maxlength="40" placeholder="Contoh: Diskon kopi Rp3.000" value="'+esc(h.title)+'"></label>'
    +'<label class="lbl">Keterangan (opsional)<input id="ads" class="field" maxlength="70" placeholder="Contoh: Berlaku sampai Jumat" value="'+esc(h.sub)+'"></label>'
-   +'<section class="sec"><b>Durasi</b><div class="seg" role="group" aria-label="Durasi">'+[3,7,14].map(function(d){return '<button data-a="addays" data-d="'+d+'" aria-pressed="'+(h.days===d)+'">'+d+' hari</button>'}).join('')+'</div></section>'
-   +'<div class="box"><div class="kv"><span>Biaya iklan</span><b>'+rp(c)+'</b></div><div class="kv"><span>Saldo iklan</span><span>'+rp(cr)+'</span></div>'+(short?'<p class="pill bad" style="white-space:normal;border-radius:12px;padding:8px 12px">Saldo iklan kurang '+rp(c-cr)+'. Isi saldo dulu atau pilih durasi lebih singkat.</p>':'<div class="kv total"><span>Sisa saldo</span><span>'+rp(cr-c)+'</span></div>')+'</div>'
-   +'<button class="btn center" data-a="adsave"'+(short?' disabled':'')+'>Ajukan iklan</button></div></div>';
+   +'<section class="sec"><b>Durasi</b>'
+   +plans.map(function(p){
+      return '<button class="radio" type="button" role="radio" aria-checked="'+(h.plan===p[0])+'" data-a="adplan" data-plan="'+p[0]+'">'
+       +'<span class="dotr"></span><span class="t">'+p[1]+'<small>'+p[2]+'</small></span></button>';
+    }).join('')
+   +(h.plan==='daily'
+      ?'<label class="lbl">Jumlah hari<input id="adDays" class="field" type="number" inputmode="numeric" min="3" step="1" value="'+Math.max(3,h.days||3)+'"></label>'
+      :'')
+   +'</section>'
+   +'<div class="box"><div class="kv"><span>Biaya iklan</span><b>'+rp(c)+'</b></div>'
+   +'<div class="kv"><span>Saldo iklan</span><span>'+rp(cr)+'</span></div>'
+   +(short
+      ?'<p class="pill bad" style="white-space:normal;border-radius:12px;padding:8px 12px">Saldo iklan kurang '+rp(c-cr)+'. Isi saldo dulu atau pilih durasi lebih singkat.</p>'
+      :'<div class="kv total"><span>Sisa saldo</span><span>'+rp(cr-c)+'</span></div>')
+   +'<button class="btn center" data-a="adsave"'+(short?' disabled':'')+'>Ajukan iklan</button>'
+   +'</div></div></div>';
 }
 
 /* ---------- login ---------- */
@@ -962,17 +1003,63 @@ A.adpromo=function(){U.sheet=null;U.store=null;U.co=false;
   else if(isAdmin()){U.mode='owner';U.tab='o-ads'}
   else{U.mode='login';U.loginErr=''}
   render()};
-A.adnew=function(){U.sheet={k:'ad',type:'banner',days:7,title:'',sub:''};render(true)};
-A.adtype=function(d){if(!U.sheet||U.sheet.k!=='ad')return;adSync();U.sheet.type=d.t;render(true)};
-A.addays=function(d){if(!U.sheet||U.sheet.k!=='ad')return;adSync();U.sheet.days=Number(d.d);render(true)};
+A.adnew=function(){
+  U.sheet={k:'ad',type:'banner',plan:'daily',days:3,title:'',sub:''};
+  render(true);
+};
+A.adplan=function(d){
+  if(!U.sheet||U.sheet.k!=='ad'||!AD_PLANS[d.plan])return;
+  adSync();
+  U.sheet.plan=d.plan;
+  U.sheet.days=AD_PLANS[d.plan].days;
+  render(true);
+};
 A.adtopup=function(d){S.credit[U.ms]=(S.credit[U.ms]||0)+Number(d.n);save();render(true);toast('Saldo iklan bertambah '+rp(Number(d.n))+' (simulasi)')};
 A.adsave=function(){
-  if(!U.sheet||U.sheet.k!=='ad')return;adSync();var h=U.sheet,title=h.title.trim();
-  if(!title){toast('Isi judul iklan dulu');return}
-  var c=adCost(h.type,h.days);if((S.credit[U.ms]||0)<c){toast('Saldo iklan tidak cukup');return}
+  if(!U.sheet||U.sheet.k!=='ad')return;
+
+  adSync();
+  var h=U.sheet;
+  var title=h.title.trim();
+
+  if(!title){
+    toast('Isi judul iklan dulu');
+    return;
+  }
+
+  h.plan=AD_PLANS[h.plan]?h.plan:'daily';
+  h.days=h.plan==='daily'
+    ?Math.max(3,Math.floor(Number(h.days)||3))
+    :AD_PLANS[h.plan].days;
+
+  var c=adCost(h.plan,h.days);
+  if((S.credit[U.ms]||0)<c){
+    toast('Saldo iklan tidak cukup');
+    return;
+  }
+
   S.credit[U.ms]-=c;
-  S.ads.push({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sid:U.ms,type:h.type,title:title,sub:h.sub.trim(),days:h.days,price:c,status:'menunggu',t:Date.now(),start:0,end:0,imp:0,clk:0});
-  save();U.sheet=null;render(true);toast('Iklan diajukan. Menunggu persetujuan admin.');
+  S.ads.push({
+    id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    sid:U.ms,
+    type:'banner',
+    plan:h.plan,
+    title:title,
+    sub:h.sub.trim(),
+    days:h.days,
+    price:c,
+    status:'menunggu',
+    t:Date.now(),
+    start:0,
+    end:0,
+    imp:0,
+    clk:0
+  });
+
+  save();
+  U.sheet=null;
+  render(true);
+  toast('Iklan diajukan. Menunggu persetujuan admin.');
 };
 A.adstop=function(d){
   var a=adFind(d.id);if(!a)return;
@@ -1009,6 +1096,12 @@ document.addEventListener('input',function(e){
   if(e.target.id==='q'){U.q=e.target.value;$('#results').innerHTML=results()}
 });
 document.addEventListener('change',function(e){
+  if(e.target.id==='adDays'&&U.sheet&&U.sheet.k==='ad'){
+  adSync();
+  U.sheet.days=Math.max(3,Math.floor(Number(e.target.value)||3));
+  render(true);
+  return;
+}
   if(e.target.id==='sort'){U.sort=e.target.value;$('#results').innerHTML=results()}
   if(e.target.dataset&&e.target.dataset.pid){var _p=P(e.target.dataset.pid);if(!_p||!canStore(_p.s)){toast('Kamu tidak punya akses ke toko ini.');render(true);return}S.stock[e.target.dataset.pid]=Math.max(0,Math.floor(Number(e.target.value)||0));save();render(true)}
 });
