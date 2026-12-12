@@ -676,15 +676,16 @@ function vMReport(){
    +'<div class="box"><h3>Menu terlaris</h3>'+(top.length?'<div class="bars">'+top.map(function(t){return '<div class="bar-row"><div>'+esc(t[0])+'<div class="tr"><i style="width:'+(t[1]/mx*100)+'%"></i></div></div><b style="text-align:right">'+t[1]+'</b></div>'}).join('')+'</div>':'<p style="color:var(--muted)">Belum ada penjualan selesai.</p>')+'</div>'
    +'<div class="box"><h3>Rating pembeli</h3><div class="meta" style="color:var(--accent);font-size:15px">'+(rated.length?star(18,true)+'<b style="color:var(--head)">'+avg.toFixed(1)+'</b><span style="color:var(--muted)">dari '+rated.length+' ulasan</span>':'<span style="color:var(--muted)">Belum ada ulasan.</span>')+'</div></div></div></div>';
 }
-function vMBal(){
+function vMBalSection(){
   var b=storeBal(U.ms),wds=S.wd.filter(function(w){return w.sid===U.ms}).sort(function(a,c){return c.t-a.t});
-  return '<div class="page">'+mHead()+'<div class="stack"><div class="banner" style="gap:4px"><span style="opacity:.8;font-size:12.5px">Saldo dapat ditarik</span><h2 style="font-size:30px;max-width:none;color:var(--banner-fg)">'+rp(b)+'</h2><p style="margin-bottom:8px">Penarikan minimal Rp50.000, diproses 1–2 hari kerja.</p><button class="btn sm" data-a="withdraw"'+(b<50000?' disabled':'')+'>Tarik dana</button></div>'
-   +'<div class="box"><h3>Riwayat penarikan</h3>'+(wds.length?wds.map(function(w){return '<div class="kv"><span>'+ago(w.t)+'</span><b>'+rp(w.amt)+'</b></div>'}).join(''):'<p style="color:var(--muted)">Belum ada penarikan.</p>')+'</div></div></div>';
+  return '<div class="banner" style="gap:4px"><span style="opacity:.8;font-size:12.5px">Saldo dapat ditarik</span><h2 style="font-size:30px;max-width:none;color:var(--banner-fg)">'+rp(b)+'</h2><p style="margin-bottom:8px">Penarikan minimal Rp50.000, diproses 1–2 hari kerja.</p><button class="btn sm" data-a="withdraw"'+(b<50000?' disabled':'')+'>Tarik dana</button></div>'
+   +'<div class="box"><h3>Riwayat penarikan</h3>'+(wds.length?wds.map(function(w){return '<div class="kv"><span>'+ago(w.t)+'</span><b>'+rp(w.amt)+'</b></div>'}).join(''):'<p style="color:var(--muted)">Belum ada penarikan.</p>')+'</div>';
 }
 function vMShop(){
   var s=ST(U.ms);
   return '<div class="page">'+mHead()+'<div class="stack"><div class="hero">'+tile(s.emoji,s.tint)+'<div><h1>'+esc(s.name)+'</h1><span class="meta">'+esc(s.cat)+' · '+s.hours+'</span><span class="meta">'+ic('pin',14)+'<span style="flex:1;min-width:0">'+esc(GEO[s.id].a)+'</span></span></div></div>'
    +'<div class="box"><div class="kv" style="align-items:center"><span style="color:var(--fg);font-weight:600">Toko buka</span><button class="switch" role="switch" aria-checked="'+isOpen(s.id)+'" aria-label="Buka atau tutup toko" data-a="toggleshop"></button></div><p style="color:var(--muted);font-size:12.5px">Saat tutup, menu toko tidak bisa dipesan pembeli.</p></div>'
+   +vMBalSection()
    +'<button class="btn ghost center" data-a="logout">'+ic('swap',18)+'Keluar dari akun toko</button></div></div>';
 }
 
@@ -895,7 +896,7 @@ function nav(){
   if(U.mode==='login')return '';
   var items=U.mode==='owner'?[['o-dash','chart','Ringkasan'],['o-orders','receipt','Pesanan'],['o-stock','list','Stok'],['o-ads','mega','Iklan']]:U.mode==='buyer'
    ?[['home','home','Beranda'],['explore','search','Jelajah'],['cart','cart','Keranjang'],['orders','receipt','Pesanan'],['account','user','Akun']]
-   :[['m-orders','receipt','Pesanan'],['m-menu','list','Menu'],['m-ads','mega','Iklan'],['m-report','chart','Laporan'],['m-bal','wallet','Saldo'],['m-shop','store','Toko']];
+   :[['m-orders','receipt','Pesanan'],['m-menu','list','Menu'],['m-ads','mega','Iklan'],['m-report','chart','Laporan'],['m-shop','store','Toko']];
   var cur=(U.store||U.co)?(U.co?'cart':'explore'):U.tab;
   return items.map(function(i){
     var b=i[0]==='cart'&&cartCount()?'<span class="badge">'+cartCount()+'</span>':(i[0]==='o-orders'&&S.orders.filter(function(o){return o.status==='menunggu'}).length?'<span class="badge">'+S.orders.filter(function(o){return o.status==='menunggu'}).length+'</span>':(i[0]==='m-orders'&&newCount()?'<span class="badge">'+newCount()+'</span>':(i[0]==='orders'&&myOrders().filter(isActive).length?'<span class="badge">'+myOrders().filter(isActive).length+'</span>':'')));
@@ -904,7 +905,7 @@ function nav(){
 function view(){
   if(U.mode==='login')return vLogin();
   if(U.mode==='owner')return {'o-dash':vODash,'o-orders':vOOrders,'o-stock':vOStock,'o-ads':vOAds}[U.tab]();
-  if(U.mode==='merchant')return {'m-orders':vMOrders,'m-menu':vMMenu,'m-ads':vMAds,'m-report':vMReport,'m-bal':vMBal,'m-shop':vMShop}[U.tab]();
+  if(U.mode==='merchant')return {'m-orders':vMOrders,'m-menu':vMMenu,'m-ads':vMAds,'m-report':vMReport,'m-shop':vMShop}[U.tab]();
   if(U.co)return vCheckout();
   if(U.store)return vStore();
   return {home:vHome,explore:vExplore,cart:vCart,orders:vOrders,account:vAccount}[U.tab]();
