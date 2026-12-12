@@ -381,7 +381,7 @@ function load(){
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 S=load();
-var U={mode:'buyer',tab:'home',store:null,co:false,q:'',cat:'Semua',sort:'pop',otab:'aktif',motab:'baru',ms:'s1',coMode:'ambil',pay:'qris',sheet:null,coZoneOk:false,of:'all',os:'all',ost:'all'};
+var U={mode:'buyer',tab:'home',store:null,co:false,coSid:null,q:'',cat:'Semua',sort:'pop',otab:'aktif',motab:'baru',ms:'s1',coMode:'ambil',pay:'qris',sheet:null,coZoneOk:false,of:'all',os:'all',ost:'all'};
 
 /* ---------- akses toko ---------- */
 var SESS=null;
@@ -473,9 +473,9 @@ function cartGroups(){
   var g={};S.cart.forEach(function(c){var p=P(c.pid);if(!p)return;(g[p.s]=g[p.s]||[]).push(c)});
   return Object.keys(g).map(function(sid){return {sid:sid,items:g[sid],sub:g[sid].reduce(function(a,c){return a+cartSub(c)},0)}});
 }
-function cartIssues(){return S.cart.filter(function(c){var p=P(c.pid);return !p||!avail(p)||(S.stock[p.id]!==undefined&&c.qty>S.stock[p.id])})}
+function cartIssues(sid){return S.cart.filter(function(c){var p=P(c.pid);return (!sid||p&&p.s===sid)&&(!p||!avail(p)||(S.stock[p.id]!==undefined&&c.qty>S.stock[p.id]))})}
 function coTotals(){
-  var gs=cartGroups(),fee=0,sub=0,zone=ZN(S.zone);
+  var gs=cartGroups().filter(function(g){return g.sid===U.coSid}),fee=0,sub=0,zone=ZN(S.zone);
   gs.forEach(function(g){sub+=g.sub;if(U.coMode==='antar')fee+=zone.fee});
   return {gs:gs,sub:sub,fee:fee,total:sub+fee};
 }
@@ -561,14 +561,16 @@ function vStore(){
 function vCart(){
   var gs=cartGroups();
   if(!gs.length)return '<div class="page"><header class="top"><h1>Keranjang</h1></header><div class="empty">'+tile('🛒','#e8742a')+'<h3>Keranjangmu masih kosong</h3><p>Pilih makanan dari UMKM kampus, lalu kembali ke sini untuk checkout.</p><button class="btn sm" data-a="tab" data-t="explore">Cari makanan</button></div></div>';
-  var tot=gs.reduce(function(a,g){return a+g.sub},0),bad=cartIssues().length;
+  var multi=gs.length>1;
   return '<div class="page"><header class="top"><h1>Keranjang</h1><span class="pill">'+cartCount()+' item</span></header><div class="stack" style="gap:14px">'
-   +gs.map(function(g){var s=ST(g.sid);return '<section class="box"><h3 style="display:flex;align-items:center;gap:8px">'+ic('store',18)+esc(s.name)+(isOpen(s.id)?'':' <span class="pill bad">Tutup</span>')+'</h3>'
+   +(multi?'<p class="meta">Checkout dilakukan terpisah untuk setiap toko. Ongkir dibayar lagi untuk tiap toko yang diantar.</p>':'')
+   +gs.map(function(g){var s=ST(g.sid),bad=cartIssues(g.sid).length>0;return '<section class="box"><h3 style="display:flex;align-items:center;gap:8px">'+ic('store',18)+esc(s.name)+(isOpen(s.id)?'':' <span class="pill bad">Tutup</span>')+'</h3>'
     +g.items.map(function(c){var p=P(c.pid),ok=avail(p);return '<div class="row'+(ok&&!(S.stock[p.id]!==undefined&&c.qty>S.stock[p.id])?'':' dim')+'" style="grid-template-columns:56px 1fr auto;padding:8px 0">'+ptile(p,'')+'<span class="info"><b>'+esc(p.name)+'</b><span class="price">'+rp(p.price)+'</span>'+(c.note?'<span class="sub">Catatan: '+esc(c.note)+'</span>':'')+(ok?(S.stock[p.id]!==undefined&&c.qty>S.stock[p.id]?'<span class="pill bad" style="align-self:flex-start">Sisa '+S.stock[p.id]+' porsi</span>':''):'<span class="pill bad" style="align-self:flex-start">'+(isOpen(p.s)?'Habis':'Toko tutup')+'</span>')+'</span>'
      +'<span class="step"><button data-a="qty" data-id="'+c.pid+'" data-d="-1" aria-label="Kurangi">'+ic('minus',16)+'</button><span>'+c.qty+'</span><button data-a="qty" data-id="'+c.pid+'" data-d="1" aria-label="Tambah">'+ic('plus',16)+'</button></span></div>'}).join('')
-    +'<div class="kv"><span>Subtotal toko</span><b>'+rp(g.sub)+'</b></div></section>'}).join('')
-   +(bad?'<p class="pill bad" style="white-space:normal;border-radius:12px;padding:10px 12px">Ada menu yang habis, stoknya kurang, atau tokonya tutup. Ubah atau hapus dulu untuk lanjut.</p>':'')
-   +'</div><div class="grow"></div><div class="bar"><button class="btn" data-a="checkout"'+(bad?' disabled':'')+'><span>Checkout</span><span>'+rp(tot)+'</span></button></div></div>';
+    +'<div class="kv"><span>Subtotal toko</span><b>'+rp(g.sub)+'</b></div>'
+    +(bad?'<p class="pill bad" style="white-space:normal;border-radius:12px;padding:10px 12px">Ada menu yang habis, stoknya kurang, atau toko tutup. Ubah atau hapus dulu untuk checkout.</p>':'')
+    +'<button class="btn" data-a="checkout" data-id="'+g.sid+'"'+(bad?' disabled':'')+'><span>Checkout toko ini</span><span>'+rp(g.sub)+'</span></button></section>'}).join('')
+   +'</div></div>';
 }
 function pickupBox(t){
   return '<section class="box"><h3>Ambil di toko</h3><p style="color:var(--muted);font-size:12.5px">Tanpa ongkos kirim. Datang ke alamat berikut saat pesanan siap.</p>'+t.gs.map(function(g){var s=ST(g.sid);return '<div style="display:flex;flex-direction:column;gap:2px"><b style="color:var(--head)">'+esc(s.name)+'</b><span class="meta" style="color:var(--fg)">'+ic('pin',14)+'<span style="flex:1;min-width:0">'+esc(GEO[s.id].a)+'</span></span></div>'}).join('')+'</section>';
@@ -908,13 +910,13 @@ function render(keepScroll){
   L.innerHTML=!sh?'':(sh.k==='prod'?sheetProd():sh.k==='zone'?sheetZone():sh.k==='notif'?sheetNotif():sh.k==='pay'?sheetPay():sh.k==='ad'?sheetAd():sheetAdd());
   sc.scrollTop=keepScroll?y:0;tickCd();
 }
-function go(tab){U.tab=tab;U.store=null;U.co=false;U.sheet=null;render()}
+function go(tab){U.tab=tab;U.store=null;U.co=false;U.coSid=null;U.sheet=null;render()}
 
 /* ---------- actions ---------- */
 function setStatus(o,s){o.status=s;save()}
 var A={
  tab:function(d){if(d.t==='explore'&&U.tab!=='explore'){U.q=''}go(d.t)},
- back:function(){if(U.co){U.co=false}else{U.store=null}render()},
+ back:function(){if(U.co){U.co=false;U.coSid=null}else{U.store=null}render()},
  cat:function(d){U.cat=d.c;U.q='';go('explore')},
  catset:function(d){U.cat=d.c;render(true)},
  store:function(d){U.store=d.id;U.co=false;render()},
@@ -928,21 +930,22 @@ var A={
   save();U.sheet=null;render(true);toast(q+'× '+P(id).name+' masuk keranjang');
  },
  qty:function(d){var c=S.cart.filter(function(x){return x.pid===d.id})[0];if(!c)return;c.qty+=Number(d.d);if(c.qty<1)S.cart.splice(S.cart.indexOf(c),1);var cp=S.stock[d.id]===undefined?20:Math.min(20,S.stock[d.id]);if(c.qty>cp){c.qty=cp;toast('Stok tersisa '+cp+' porsi')}save();render(true)},
- checkout:function(){if(cartIssues().length)return;U.co=true;render()},
+ checkout:function(d){if(!d.id||!cartGroups().some(function(g){return g.sid===d.id}))return;if(cartIssues(d.id).length)return;U.coSid=d.id;U.co=true;render()},
  comode:function(d){U.coMode=d.m;render(true)},
  setzone:function(d){S.zone=d.id;save();if(d.close)U.sheet=null;render(true)},
  setpay:function(d){U.pay=d.id;render(true)},
  zone:function(){U.sheet={k:'zone'};render(true)},
  notif:function(){U.sheet={k:'notif'};render(true)},
- pay:function(){if(cartIssues().length){toast('Ada menu yang tidak tersedia');return}U.sheet={k:'pay'};render(true)},
+ pay:function(){if(!U.coSid||cartIssues(U.coSid).length){toast('Ada menu yang tidak tersedia');return}U.sheet={k:'pay'};render(true)},
  paid:function(){
   var t=coTotals(),zone=ZN(S.zone),now=Date.now();
+  if(!U.coSid||t.gs.length!==1||cartIssues(U.coSid).length){toast('Keranjang toko ini tidak bisa dibayar');return}
   t.gs.forEach(function(g){
    S.seq++;
    S.orders.push({id:'MRN-'+S.seq,sid:g.sid,buyer:ME,items:g.items.map(function(c){var p=P(c.pid);return {pid:p.id,name:p.name,price:p.price,qty:c.qty,note:c.note}}),mode:U.coMode,zone:U.coMode==='antar'?zone.id:null,fee:U.coMode==='antar'?zone.fee:0,sub:g.sub,status:'menunggu',t:now,rating:0,dec:true});
    g.items.forEach(function(c){if(S.stock[c.pid]!==undefined)S.stock[c.pid]=Math.max(0,S.stock[c.pid]-c.qty)});
   });
-  S.cart=[];save();U.sheet=null;U.co=false;U.store=null;U.otab='aktif';U.tab='orders';render();toast('Pembayaran diterima. Menunggu konfirmasi toko.');
+  S.cart=S.cart.filter(function(c){var p=P(c.pid);return !p||p.s!==U.coSid});save();U.sheet=null;U.co=false;U.coSid=null;U.store=null;U.otab='aktif';U.tab=S.cart.length?'cart':'orders';render();toast(S.cart.length?'Pembayaran toko diterima. Lanjut checkout toko lain di keranjang.':'Pembayaran diterima. Menunggu konfirmasi toko.');
  },
  otab:function(d){U.otab=d.t;render()},
  cancel:function(d){var o=S.orders.filter(function(x){return x.id===d.id})[0];if(o&&o.status==='menunggu'){o.status='batal';o.why='dibatalkan';restock(o);save();render(true);toast('Pesanan dibatalkan. Dana dikembalikan.')}},
