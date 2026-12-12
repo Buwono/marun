@@ -494,7 +494,7 @@ function steps(o){return o.mode==='antar'?['menunggu','diproses','siap','diantar
 function stLabel(o,k){if(k==='siap')return o.mode==='antar'?'Siap antar':'Siap diambil';return STAT[k]}
 function pillFor(o){
   var c={menunggu:'warn',diproses:'acc',siap:'good',diantar:'acc',selesai:'good',batal:'bad'}[o.status];
-  return '<span class="pill '+c+'">'+(o.status==='batal'?(o.why==='kedaluwarsa'?'Kedaluwarsa':o.why==='ditolak'?'Ditolak merchant':o.why==='owner'?'Dibatalkan owner':'Dibatalkan'):stLabel(o,o.status))+'</span>';
+  return '<span class="pill '+c+'">'+(o.status==='batal'?(o.why==='ditolak'?'Ditolak merchant':o.why==='owner'?'Dibatalkan owner':'Dibatalkan'):stLabel(o,o.status))+'</span>';
 }
 function net(o){return o.sub*(1-COMM)}
 function storeNet(sid){return S.orders.filter(function(o){return o.sid===sid&&o.status==='selesai'}).reduce(function(a,o){return a+net(o)},0)}
@@ -1134,7 +1134,7 @@ setInterval(function(){
   var ch=false;
   S.ads.forEach(function(a){if(a.status==='aktif'&&Date.now()>a.end){a.status='selesai';save();if(!U.sheet)render(true)}});
   S.orders.forEach(function(o){if(o.status==='menunggu'&&Date.now()>o.t+EXP){o.status='batal';o.why='kedaluwarsa';restock(o);ch=true}});
-  if(ch){save();if(!U.sheet||U.sheet.k!=='prod')render(true);toast('Pesanan kedaluwarsa. Dana dikembalikan.')}else tickCd();
+  if(ch){save();if(!U.sheet||U.sheet.k!=='prod')render(true);toast('Pesanan dibatalkan. Dana dikembalikan.')}else tickCd();
 },1000);
 
 render();
